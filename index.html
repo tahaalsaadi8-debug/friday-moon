@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>من هدي الجمعة</title>
+<meta name="claude:search" content="صفحة عربية واحدة تُقرأ بالتمرير عن ليلة الجمعة والبدر. A dark, cinematic Arabic scrollytelling page made from three posters: as you scroll, the moon lights from top to bottom and lights the words, minaret and sky with it, numbers count up, then the moon travels and turns into the next one. Poster-style landing page, supermoon, Friday reminders.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#040507">
+<style>
+/* --u is the size of one poster unit (posters are 1125 x 2000 units); main.js sets it */
+:root{color-scheme:dark}
+html{background:#040507;scrollbar-color:#3a3226 #040507}
+body{margin:0;background:#040507;color:#fff;overflow-x:clip}
+#track{height:1040svh}
+#sky{position:fixed;top:0;left:0;width:100vw;height:100lvh;display:block}
+#stage{position:fixed;top:0;left:0;width:100%;height:100svh;overflow:hidden;direction:ltr}
+section{position:absolute;opacity:0;visibility:hidden}
+section>i,section>canvas{position:absolute;background-repeat:no-repeat;background-size:calc(var(--u)*1125) calc(var(--u)*2000)}
+.read{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);direction:rtl}
+#hint{position:absolute;left:50%;bottom:16px;width:26px;translate:-50%;color:#ecd6b0;animation:nod 2.2s ease-in-out infinite}
+@keyframes nod{50%{transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){#hint{display:none}}
+</style>
+</head>
+<body>
+<main id="track">
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="stage">
+  <section><div class="read"><h1>ليلة الجمعة والقمر بدر</h1>
+    <p>من هدي الجمعة، ليلة البدر.</p>
+    <h2>صلِّ على النبي</h2><p>أكثر منها الليلة وغدًا. رواه البيهقي</p>
+    <h2>اقرأ الكهف</h2><p>في الليلة أو في اليوم.</p>
+    <h2>صُم الأيام البيض</h2><p>ثلاثة أيام كل شهر. رواه الترمذي</p>
+    <blockquote>أكثروا الصلاة عليَّ يوم الجمعة وليلة الجمعة، فمن صلّى عليَّ صلاةً صلّى الله عليه عشرًا. رواه البيهقي</blockquote></div></section>
+  <section><div class="read"><h1>الفجر والعصر وصية ليلة البدر</h1>
+    <h2>صلاة الفجر</h2><p>احرص عليها قبل طلوع الشمس. متفق عليه</p>
+    <h2>فضلهما</h2><p>من صلّى البردين دخل الجنة. متفق عليه</p>
+    <h2>صلاة العصر</h2><p>احرص عليها قبل الغروب. متفق عليه</p>
+    <h2>عصر الجمعة</h2><p>بعده ساعة يُرجى فيها الدعاء. رواه أبو داود</p>
+    <blockquote>فإن استطعتم أن لا تُغلبوا على صلاةٍ قبل طلوع الشمس وقبل غروبها فافعلوا. متفق عليه</blockquote></div></section>
+  <section><div class="read"><h1>أقرب بدر إلى الأرض هذا العام</h1>
+    <p>اكتمل فجر الخميس، وأضاء ليلة الجمعة.</p><p>356,738 كيلومترًا بيننا وبين القمر لحظة اكتماله.</p>
+    <p>14% أكبر من أبعد بدر في السنة.</p><p>30% أسطع من أبعد بدر في السنة.</p><p>4:28 فجر الخميس 24 ديسمبر، بتوقيت مكة.</p>
+    <blockquote>هو الذي جعل الشمس ضياءً والقمر نورًا وقدّره منازل. سورة يونس</blockquote>
+    <p>Designed by Jowhara @I.JOWHARA. Photography by @HEMA.49. 2026</p></div></section>
+  <svg id="hint" viewBox="0 0 16 9" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 1l7 7 7-7"/></svg>
+</div>
+</main>
+<script src="art.js"></script>
+<script src="pieces.js"></script>
+<script src="sky.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

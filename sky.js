@@ -1,10 +1,11 @@
 // The photograph layer: three clean backdrops and one moon, lit by a single light value.
-window.makeSky = async canvas => {
+window.makeSky = async (canvas, onLost, onRestored) => {
   const gl = canvas.getContext('webgl', {alpha: false, antialias: false});
   if (!gl) return null;
+  if (gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) < 9) return null;   // shader needs 9 samplers; some Android GPUs allow only 8
   const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   const FS = `
-precision highp float;
+precision ${gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision ? 'highp' : 'mediump'} float;
 uniform vec2 res; uniform float dpr;
 uniform sampler2D p1,p2,p3,m1,m2,m3,s1,s2,s3;
 uniform vec3 at;          // poster's top left corner on screen, and scale
@@ -45,7 +46,7 @@ void main(){
   float y=(p.y-frame.x)/frame.y;
   float lit=smoothstep(-.12,.2,front-y+.16*exp(-d*.8));
   vec3 tint=mix3.x*vec3(.86,.88,1.)+mix3.y*vec3(1.,.95,.86)+mix3.z*vec3(1.,.6,.22);
-  c*=mix(.07,1.,lit);
+  c*=mix(.42,1.,lit);
   // halo, leaning towards the lit side
   vec2 h=v+vec2(0.,(1.-light)*.75);
   float hd=max(length(h)-mix(.35,.95,light),0.);
@@ -76,16 +77,20 @@ void main(){
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
   const imgs = await Promise.all(['plate1','plate2','plate3','moon1','moon2','moon3','scene1','scene2','scene3'].map(async n => {
-    const i = new Image(); i.src = ART[n]; await i.decode(); return i; }));
+    const i = new Image(); i.src = ART[n];
+    await i.decode().catch(() => new Promise(r => i.complete ? r() : (i.onload = i.onerror = r)));
+    return i; }));
   let U;
   const setup = () => {
     const pr = gl.createProgram();
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
-    gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindAttribLocation(pr, 0, 'a');
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'a');
-    const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     U = n => gl.getUniformLocation(pr, n);
     imgs.forEach((im, i) => {
       gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -109,7 +114,16 @@ void main(){
     gl.uniform4f(U('frame'), s.top, s.height, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
-  canvas.addEventListener('webglcontextlost', e => e.preventDefault());
-  canvas.addEventListener('webglcontextrestored', () => { setup(); if (last) draw(last); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (onLost) onLost(); });
+  canvas.addEventListener('webglcontextrestored', () => { try { setup(); if (onRestored) onRestored(draw); if (last) draw(last); } catch (e) { if (onLost) onLost(); } });
+  // Self-test: texImage2D can fail silently (GPU OOM) and sample black with no
+  // exception. Draw the lit poster once and read a pixel; if black, fall back.
+  try {
+    draw({at: [0, 0, Math.max(canvas.clientWidth, 1) / 1125], fade: [1, 0, 0], moon: [-1e4, -1e4, 1],
+          mix: [1, 0, 0], light: 1, front: 2, rest: 1, top: 0, height: Math.max(canvas.clientHeight, 1)});
+    const px = new Uint8Array(4);
+    gl.readPixels(canvas.width >> 1, canvas.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    if (gl.getError() || gl.isContextLost() || px[0] + px[1] + px[2] < 3) return null;
+  } catch (e) { return null; }
   return draw;
 };

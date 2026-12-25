@@ -47,6 +47,8 @@ section>i,section>canvas{position:absolute;background-repeat:no-repeat;backgroun
 </div>
 </main>
 <script src="art.js"></script>
+<script>/* poster visible immediately; main.js takes over once ready — never a black screen */
+if(window.ART)document.querySelector('#stage').style.background='url('+ART.scene1+') center/cover no-repeat';</script>
 <script src="pieces.js"></script>
 <script src="sky.js"></script>
 <script src="main.js"></script>

@@ -1,7 +1,7 @@
 // Scroll position -> one timeline: [light a poster top to bottom, hold, travel to the next] x 3
 (async () => {
   const LIGHT = 205, HOLD = 60, TRAVEL = 130;      // in hundredths of a screen
-  const START = .16;                                // the crescent that is lit on arrival
+  const START = .30;                                // lit enough on arrival to not read as a black screen on a phone
   const VIEW = {w: 806, top: 232, h: 1580};         // the part of the poster that must always be in view
   const MOONS = [[435, 730, 148], [419, 1184, 149], [567, 1036, 187]];
   const $ = s => document.querySelector(s);
@@ -11,19 +11,19 @@
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   const stage = $('#stage'), hint = $('#hint'), scenes = [...document.querySelectorAll('section')];
 
-  // lettering: each word is a window onto the poster's own text layer
-  const urls = await Promise.all([1, 2, 3].map(async k => {
-    const im = new Image(); im.src = ART['text' + k]; await im.decode();
-    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0);
-    return URL.createObjectURL(await new Promise(r => c.toBlob(r)));
-  }));
-  await Promise.all(urls.map(u => { const i = new Image(); i.src = u; return i.decode(); }));
-  const digits = new Image(); digits.src = ART.digits; await digits.decode();
+  // lettering: each word is a window onto the poster's own text layer.
+  // Use the data: URIs directly — a blob: round-trip is blocked by the host's
+  // CSP (img-src has no blob:), which rejected decode() and left a black screen.
+  const load = src => { const i = new Image(); i.src = src;
+    return i.decode().catch(() => new Promise(r => i.complete ? r() : (i.onload = i.onerror = r))).then(() => i); };
+  [1, 2, 3].forEach(k => scenes[k - 1].style.setProperty('--t', `url(${ART['text' + k]})`));
+  await Promise.all([1, 2, 3].map(k => load(ART['text' + k])));
+  const digits = await load(ART.digits);
   const css = (el, o) => { for (const k in o) el.style[k] = `calc(var(--u)*${o[k]})`; };
   const lamps = PIECES.map(p => {
     const [x0, y0, x1, y1] = p.b, el = document.createElement('i');
     css(el, {left: x0, top: y0, width: x1 - x0, height: y1 - y0});
-    el.style.backgroundImage = `url(${urls[p.s]})`;
+    el.style.backgroundImage = 'var(--t)';
     el.style.backgroundPosition = `calc(var(--u)*${-x0}) calc(var(--u)*${-y0})`;
     scenes[p.s].append(el);
     const lamp = {el, p, on: -1, at: clamp(((y0 + y1) / 2 - VIEW.top) / VIEW.h) * .86 + .07 * (1 - (x0 + x1) / 2 / 1125)};
@@ -99,7 +99,7 @@
     });
     for (const l of lamps) {
       const f = l.p.s === i ? (T ? 2 : front) : 0;
-      const on = Math.round((.06 + .94 * step(l.at - .02, l.at + .13, f)) * 200) / 200;
+      const on = Math.round((.16 + .84 * step(l.at - .02, l.at + .13, f)) * 200) / 200;
       if (l.roll && (l.p.s === i || l.p.s === j)) { const k = clamp((f - l.at + .02) / .4); count(l, 1 - (1 - k) ** 2.2); }
       if (on !== l.on) {
         l.on = on;
@@ -122,9 +122,13 @@
   const relayout = () => { layout(); paint(now); wake(); };
 
   layout(); now = goal(); paint(now);
-  try { sky = await makeSky($('#sky')); } catch (e) { console.error(e); }
+  try { sky = await makeSky($('#sky'), () => { sky = null; paint(now); }, d => { sky = d; paint(now); }); } catch (e) { console.error(e); sky = null; }
   stage.style.background = ''; relayout();
   addEventListener('scroll', wake, {passive: true});
   addEventListener('resize', relayout);
   calm.addEventListener('change', relayout);
-})();
+})().catch(e => {           // never leave a black screen: show the first poster plainly
+  console.error(e);
+  const stage = document.querySelector('#stage');
+  if (window.ART) stage.style.background = `url(${ART.scene1}) center/cover no-repeat`;
+});
